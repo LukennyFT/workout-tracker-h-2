@@ -115,18 +115,6 @@ const days = [
       { name: "Cable Curl", sets: "2", reps: "15", mins: 3, tip: "Low pulley. Constant tension throughout full range of motion.", video: "https://www.youtube.com/results?search_query=cable+curl+form" },
     ],
   },
-  {
-    id: "legs2", label: "Day 6", tag: "LEGS", color: "#FFE66D",
-    focus: "Posterior Focus · Hamstrings · Glutes · Abs B", absCircuit: "B",
-    exercises: [
-      { name: "Romanian Deadlift", sets: "4", reps: "6–8", mins: 5, tip: "Heavier than Day 3. Control the eccentric — 3 seconds down.", video: "https://www.youtube.com/results?search_query=romanian+deadlift+form" },
-      { name: "Hack Squat", sets: "3", reps: "8–10", mins: 5, tip: "Feet low and narrow for quad focus. Full depth, stay controlled.", video: "https://www.youtube.com/results?search_query=hack+squat+form" },
-      { name: "Bulgarian Split Squat", sets: "3", reps: "10 each", mins: 5, tip: "Hardest leg exercise. Front foot further out = more glute.", video: "https://www.youtube.com/results?search_query=bulgarian+split+squat+form" },
-      { name: "Lying Leg Curl", sets: "3", reps: "10–12", mins: 4, tip: "Curl all the way up, squeeze at peak. Slow 3-second negative.", video: "https://www.youtube.com/results?search_query=lying+leg+curl+form" },
-      { name: "Hip Thrust", sets: "3", reps: "10–12", mins: 4, tip: "Chin to chest, drive through heels. Full extension at top.", video: "https://www.youtube.com/results?search_query=barbell+hip+thrust+form" },
-      { name: "Seated Calf Raises", sets: "4", reps: "15–20", mins: 4, tip: "Soleus focus (bent knee). Pause 2s at top and bottom.", video: "https://www.youtube.com/results?search_query=seated+calf+raise+form" },
-    ],
-  },
 ];
 
 const ABS_MINS = 12;
@@ -296,7 +284,7 @@ export default function WorkoutApp() {
       if (data.v !== 1 || typeof data.checkedSets !== "object" || data.checkedSets === null) throw new Error();
       setCheckedSets(data.checkedSets);
       if (Number.isInteger(data.selectedWeek) && weeks[data.selectedWeek]) setSelectedWeek(data.selectedWeek);
-      if (Number.isInteger(data.selectedDay) && data.selectedDay >= 0 && data.selectedDay < 7) setSelectedDay(data.selectedDay);
+      if (Number.isInteger(data.selectedDay) && data.selectedDay >= 0 && data.selectedDay <= days.length) setSelectedDay(data.selectedDay);
       setPasteText(""); setModal(null);
       showToast("Progress loaded! ✅");
     } catch (_) { showToast("Invalid data — paste the full copied text"); }
@@ -308,13 +296,14 @@ export default function WorkoutApp() {
     }
   }
 
+  useEffect(() => { if (selectedDay > days.length) setSelectedDay(0); }, [selectedDay]);
   const currentWeek = weeks[selectedWeek];
 
   const isDeload = currentWeek.type === "deload";
   const activeDays = isDeload ? deloadDays : days;
   const currentDay = activeDays[selectedDay];
   const circuit = currentDay?.absCircuit ? absCircuits[currentDay.absCircuit] : null;
-  const duration = selectedDay < 6 ? getDuration(currentDay) : null; // kept for tab display
+  const duration = selectedDay < days.length ? getDuration(currentDay) : null; // kept for tab display
 
   const exerciseList = activeSection === "abs" && circuit ? circuit.exercises : currentDay?.exercises;
   const activeColor = activeSection === "abs" ? "#C77DFF" : currentDay?.color;
@@ -357,8 +346,8 @@ export default function WorkoutApp() {
     return { done, total };
   }
 
-  const mainProgress = selectedDay < 6 ? getDayProgress(currentDay, "main") : null;
-  const absProgress = selectedDay < 6 && circuit ? getDayProgress(currentDay, "abs") : null;
+  const mainProgress = selectedDay < days.length ? getDayProgress(currentDay, "main") : null;
+  const absProgress = selectedDay < days.length && circuit ? getDayProgress(currentDay, "abs") : null;
 
   const allMainDone = mainProgress && mainProgress.done === mainProgress.total && mainProgress.total > 0;
   const allAbsDone = absProgress && absProgress.done === absProgress.total && absProgress.total > 0;
@@ -411,7 +400,7 @@ export default function WorkoutApp() {
 
       {/* Header */}
       <div style={{ background: "#111", borderBottom: "1px solid #1e1e1e", padding: "24px 18px 14px", position: "sticky", top: 0, zIndex: 10 }}>
-        <div style={{ fontSize: 10, letterSpacing: "0.25em", color: "#666", marginBottom: 3, textTransform: "uppercase" }}>6-Day Push · Pull · Legs + Abs</div>
+        <div style={{ fontSize: 10, letterSpacing: "0.25em", color: "#666", marginBottom: 3, textTransform: "uppercase" }}>5-Day Push · Pull · Legs + Abs</div>
         <div style={{ fontSize: 23, fontWeight: "bold", letterSpacing: "-0.02em" }}>Muscle Building Program</div>
         <div style={{ display: "flex", gap: 7, marginTop: 11 }}>
           {[["💾 Save", handleSave, "#C8B89A"], ["📂 Load", () => { setPasteText(""); setModal("load"); }, "#C8B89A"], ["🔄 Reset", handleReset, "#ff6b6b"]].map(([label, fn, col]) => (
@@ -467,20 +456,20 @@ export default function WorkoutApp() {
             </button>
           );
         })}
-        <button onClick={() => { setSelectedDay(6); setExpandedExercise(null); }} style={{
+        <button onClick={() => { setSelectedDay(days.length); setExpandedExercise(null); }} style={{
           flexShrink: 0, padding: "10px 13px", background: "transparent", border: "none",
-          borderBottom: selectedDay === 6 ? "2px solid #555" : "2px solid transparent",
-          color: selectedDay === 6 ? "#888" : "#383838",
+          borderBottom: selectedDay === days.length ? "2px solid #555" : "2px solid transparent",
+          color: selectedDay === days.length ? "#888" : "#383838",
           cursor: "pointer", fontSize: 12, fontFamily: "'Georgia', serif", transition: "all 0.2s",
         }}>
-          <div style={{ fontSize: 10, marginBottom: 2, opacity: 0.65 }}>Day 7</div>
+          <div style={{ fontSize: 10, marginBottom: 2, opacity: 0.65 }}>Day {days.length + 1}</div>
           REST
 
         </button>
       </div>
 
       <div style={{ padding: "15px 15px" }}>
-        {selectedDay === 6 ? (
+        {selectedDay === days.length ? (
           <div style={{ textAlign: "center", padding: "50px 18px", background: "#111", borderRadius: 16, border: "1px solid #1e1e1e" }}>
             <div style={{ fontSize: 44, marginBottom: 12 }}>🛌</div>
             <div style={{ fontSize: 21, fontWeight: "bold", marginBottom: 7 }}>Rest & Recovery</div>
